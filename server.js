@@ -6,7 +6,7 @@ app.use(express.urlencoded({ extended: false }));
 const PUERTO = process.env.PORT || 3000;
 const ALUMNO = process.env.NOMBRE_ALUMNO || 'Estudiante CECyTEH';
 const TIENDA = process.env.NOMBRE_TIENDA || 'Cómics Hidalgo';
-
+const CLAVE_ADMIN = process.env.CLAVE_ADMIN || '';
 
 const MAX_COMICS = 200;
 
