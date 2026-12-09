@@ -1,68 +1,95 @@
 const express = require('express');
-const path = require('path');
-
 const app = express();
+
+// El puerto SIEMPRE viene de process.env.PORT (lo asigna Render)
 const PUERTO = process.env.PORT || 3000;
-const NOMBRE_ALUMNO = process.env.NOMBRE_ALUMNO || 'Estudiante CECyTEH';
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const ALUMNO = process.env.NOMBRE_ALUMNO || 'Estudiante CECyTEH';
+const TIENDA = process.env.NOMBRE_TIENDA || 'Cómics Hidalgo';
 
-app.use(express.json({ limit: '10kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Catalogo de ejemplo (en memoria, sin base de datos)
+const comics = [
+  { id: 1, titulo: 'Watchmen', autor: 'Alan Moore', editorial: 'DC', precio: 420, stock: 5 },
+  { id: 2, titulo: 'Maus', autor: 'Art Spiegelman', editorial: 'Pantheon', precio: 380, stock: 3 },
+  { id: 3, titulo: 'Saga Vol. 1', autor: 'Brian K. Vaughan', editorial: 'Image', precio: 350, stock: 8 },
+  { id: 4, titulo: 'The Sandman: Preludios', autor: 'Neil Gaiman', editorial: 'Vertigo', precio: 400, stock: 4 },
+  { id: 5, titulo: 'Batman: Year One', autor: 'Frank Miller', editorial: 'DC', precio: 330, stock: 6 },
+  { id: 6, titulo: 'Spider-Man: Blue', autor: 'Jeph Loeb', editorial: 'Marvel', precio: 310, stock: 7 },
+  { id: 7, titulo: 'Akira Vol. 1', autor: 'Katsuhiro Otomo', editorial: 'Kodansha', precio: 450, stock: 2 },
+  { id: 8, titulo: 'One Piece Vol. 1', autor: 'Eiichiro Oda', editorial: 'Shueisha', precio: 190, stock: 12 }
+];
 
-const mensajes = [];
-
-function validar({ nombre, correo, telefono, asunto, mensaje }) {
-  const errores = {};
-  if (!nombre || nombre.trim().length < 3 || nombre.trim().split(/\s+/).length < 2) {
-    errores.nombre = 'Escribe tu nombre completo (nombre y apellido).';
-  }
-  if (!correo || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.trim())) {
-    errores.correo = 'Escribe un correo válido, por ejemplo nombre@correo.com.';
-  }
-  if (!telefono || !/^\d{10}$/.test(telefono.replace(/[\s-]/g, ''))) {
-    errores.telefono = 'Escribe un teléfono de 10 dígitos.';
-  }
-  if (!asunto || asunto.trim().length < 3) {
-    errores.asunto = 'Escribe un asunto de al menos 3 caracteres.';
-  }
-  if (!mensaje || mensaje.trim().length < 10 || mensaje.trim().length > 500) {
-    errores.mensaje = 'El mensaje debe tener entre 10 y 500 caracteres.';
-  }
-  return errores;
+// Escapa texto para no inyectar HTML
+function esc(texto) {
+  return String(texto).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
 }
 
-app.get('/api/info', (req, res) => {
-  res.json({ alumno: NOMBRE_ALUMNO });
+// Pagina principal con buscador: /?q=batman
+app.get('/', (req, res) => {
+  const q = (req.query.q || '').toString().trim().toLowerCase();
+  const lista = comics.filter(c =>
+    !q || c.titulo.toLowerCase().includes(q) || c.autor.toLowerCase().includes(q) || c.editorial.toLowerCase().includes(q)
+  );
+
+  const tarjetas = lista.map(c => `
+    <article class="card">
+      <h3>${esc(c.titulo)}</h3>
+      <p>${esc(c.autor)} · ${esc(c.editorial)}</p>
+      <p class="precio">$${c.precio} MXN</p>
+      <p class="stock">${c.stock > 0 ? 'En existencia: ' + c.stock : 'Agotado'}</p>
+    </article>`).join('') || '<p>No encontramos cómics con esa búsqueda.</p>';
+
+  res.send(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(TIENDA)}</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #fff8e1; color: #222; }
+    header { background: #b71c1c; color: #fff; padding: 24px; text-align: center; }
+    main { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+    form { text-align: center; margin-bottom: 20px; }
+    input { padding: 10px; width: 60%; max-width: 320px; }
+    button { padding: 10px 16px; background: #b71c1c; color: #fff; border: 0; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+    .card { background: #fff; border: 3px solid #222; border-radius: 6px; padding: 12px; box-shadow: 4px 4px 0 #222; }
+    .precio { font-weight: bold; color: #b71c1c; }
+    .stock { font-size: 0.9em; color: #555; }
+    footer { text-align: center; padding: 20px; color: #666; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>${esc(TIENDA)}</h1>
+    <p>Tu librería de cómics y manga</p>
+  </header>
+  <main>
+    <form method="get" action="/">
+      <input name="q" placeholder="Busca por título, autor o editorial" value="${esc(q)}">
+      <button type="submit">Buscar</button>
+    </form>
+    <section class="grid">${tarjetas}</section>
+  </main>
+  <footer>Proyecto M4S1 CECyTEH · Alumno: ${esc(ALUMNO)}</footer>
+</body>
+</html>`);
 });
 
-app.post('/api/contacto', (req, res) => {
-  const errores = validar(req.body || {});
-  if (Object.keys(errores).length > 0) {
-    return res.status(400).json({ ok: false, errores });
-  }
-  const { nombre, correo, telefono, asunto, mensaje } = req.body;
-  mensajes.push({
-    id: mensajes.length + 1,
-    nombre: nombre.trim(),
-    correo: correo.trim(),
-    telefono: telefono.replace(/[\s-]/g, ''),
-    asunto: asunto.trim(),
-    mensaje: mensaje.trim(),
-    fecha: new Date().toISOString()
-  });
-  console.log(`Mensaje nuevo (#${mensajes.length}) de ${nombre.trim()}`);
-  res.status(201).json({ ok: true, mensaje: 'Mensaje recibido. ¡Gracias por escribirnos!' });
+// API JSON del catalogo
+app.get('/api/comics', (req, res) => {
+  res.json({ tienda: TIENDA, total: comics.length, comics });
 });
 
-app.get('/api/mensajes', (req, res) => {
-  if (!ADMIN_TOKEN || req.query.token !== ADMIN_TOKEN) {
-    return res.status(401).json({ ok: false, error: 'No autorizado.' });
-  }
-  res.json({ total: mensajes.length, mensajes });
-});
-
+// Ruta de salud (health check)
 app.get('/salud', (req, res) => {
   res.json({ estado: 'ok', mensaje: 'Servidor activo', puerto: PUERTO });
+});
+
+// Ruta no encontrada (404)
+app.use((req, res) => {
+  res.status(404).send('<h1>404</h1><p>Esa página no existe. <a href="/">Volver a la tienda</a></p>');
 });
 
 app.listen(PUERTO, () => {

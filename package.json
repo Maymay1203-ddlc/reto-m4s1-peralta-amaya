@@ -1,11 +1,10 @@
 {
-  "name": "reto-m4s1-formulario-contacto",
+  "name": "reto-m4s1-comics",
   "version": "1.0.0",
-  "description": "Formulario de contacto con Node.js y Express - Reto M4S1 CECyTEH",
+  "description": "Libreria de comics - Reto M4S1 CECyTEH",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --env-file=.env server.js"
+    "start": "node server.js"
   },
   "dependencies": {
     "express": "^4.18.2"
